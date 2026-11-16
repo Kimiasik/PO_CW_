@@ -28,7 +28,7 @@ services:
       - "${SERVER_PORT:-8080}:8080"
     environment:
       DATA_DIR: /data
-      OLLAMA_URL: http://ollama:11434
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
       OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-30000}
       AUTO_INDEX: ${AUTO_INDEX:-true}
@@ -36,6 +36,8 @@ services:
       INDEX_SEGMENTS: ${INDEX_SEGMENTS:-64}
     volumes:
       - ${DATA_PATH:-./data}:/data:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # lets OLLAMA_URL point to an Ollama on the host
     depends_on:
       ollama:
         condition: service_healthy
