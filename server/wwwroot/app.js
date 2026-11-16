@@ -217,6 +217,7 @@ $('search-form').addEventListener('submit', async (event) => {
   if (!query || pending) return;
 
   resetPipeline();
+  history.replaceState(null, '', `?q=${encodeURIComponent(query)}`);
   $('search-btn').disabled = true;
   pending = { query, startedAt: performance.now(), terms: [] };
   markStage('query_expansion', 'active', $('expand').checked ? 'запит до LLM…' : 'пропущено');
@@ -261,3 +262,10 @@ $('index-form').addEventListener('submit', async (event) => {
 
 refreshStatus();
 setInterval(refreshStatus, 5000);
+
+// Deep link: /?q=query runs the search immediately (shareable search URLs).
+const initialQuery = new URLSearchParams(location.search).get('q');
+if (initialQuery) {
+  $('query').value = initialQuery;
+  $('search-form').requestSubmit();
+}
