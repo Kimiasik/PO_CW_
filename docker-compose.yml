@@ -1,0 +1,44 @@
+# Usage: docker compose up --build
+# Web UI: http://localhost:8080   API: http://localhost:8080/api/health
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot job: downloads the LLM into the shared volume (skipped if present).
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen2.5:1.5b}"]
+    restart: "no"
+
+  search-server:
+    build: ./server
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      DATA_DIR: /data
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-30000}
+      AUTO_INDEX: ${AUTO_INDEX:-true}
+      DEFAULT_INDEX_THREADS: ${DEFAULT_INDEX_THREADS:-0}
+      INDEX_SEGMENTS: ${INDEX_SEGMENTS:-64}
+    volumes:
+      - ${DATA_PATH:-./data}:/data:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+volumes:
+  ollama-models:
