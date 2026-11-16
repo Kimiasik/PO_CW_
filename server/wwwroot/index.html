@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Паралельний пошук</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">⌕</span>
+      <span>Паралельний пошук</span>
+    </div>
+    <div class="status" id="status">
+      <span class="pill" id="pill-server">сервер …</span>
+      <span class="pill" id="pill-ollama">LLM …</span>
+      <span class="pill" id="pill-index">індекс …</span>
+    </div>
+  </header>
+
+  <main>
+    <form id="search-form" class="search" autocomplete="off">
+      <input id="query" type="search" placeholder="Наприклад: space alien invasion" aria-label="Пошуковий запит" required>
+      <button type="submit" id="search-btn">Шукати</button>
+    </form>
+    <div class="options">
+      <label><input type="checkbox" id="expand" checked> Розширення запиту через LLM</label>
+      <label>Результатів: <input type="number" id="top-k" min="1" max="100" value="10"></label>
+    </div>
+
+    <section class="pipeline" aria-label="Етапи пайплайну">
+      <div class="stage" data-stage="query_expansion">
+        <div class="dot"></div>
+        <div class="label">Розширення запиту</div>
+        <div class="meta" id="meta-query_expansion">очікування</div>
+      </div>
+      <div class="line"></div>
+      <div class="stage" data-stage="keyword_search">
+        <div class="dot"></div>
+        <div class="label">Пошук в індексі</div>
+        <div class="meta" id="meta-keyword_search">очікування</div>
+      </div>
+      <div class="line"></div>
+      <div class="stage" data-stage="done">
+        <div class="dot"></div>
+        <div class="label">Готово</div>
+        <div class="meta" id="meta-done">очікування</div>
+      </div>
+    </section>
+
+    <div id="terms" class="terms" hidden></div>
+    <div id="message" class="message" hidden></div>
+    <ol id="results" class="results"></ol>
+
+    <details class="admin">
+      <summary>Побудова індексу</summary>
+      <form id="index-form" class="index-form">
+        <label>Потоків: <input type="number" id="threads" min="1" max="64" value="4"></label>
+        <button type="submit" id="index-btn">Побудувати</button>
+        <span id="index-result" class="index-result"></span>
+      </form>
+    </details>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
