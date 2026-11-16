@@ -36,7 +36,7 @@ public sealed class OllamaClient
     /// <summary>Calls /api/generate (non-streaming, JSON output mode) and returns the "response" text.</summary>
     public async Task<string> GenerateJsonAsync(string prompt, CancellationToken token)
     {
-        var request = new GenerateRequest(Model, prompt, Stream: false, Format: "json", new GenerateOptions(0.1, 120));
+        var request = new GenerateRequest(Model, prompt, Stream: false, Format: "json", Think: false, new GenerateOptions(0.1, 120));
         using var response = await _http.PostAsJsonAsync("api/generate", request, token);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<GenerateResponse>(token);
@@ -62,6 +62,7 @@ public sealed class OllamaClient
         [property: JsonPropertyName("prompt")] string Prompt,
         [property: JsonPropertyName("stream")] bool Stream,
         [property: JsonPropertyName("format")] string Format,
+        [property: JsonPropertyName("think")] bool Think,
         [property: JsonPropertyName("options")] GenerateOptions Options);
 
     private sealed record GenerateOptions(
