@@ -42,7 +42,9 @@ def client(args):
     conn = http.client.HTTPConnection(parsed.hostname, parsed.port or 80, timeout=120)
     latencies, errors, i = [], 0, offset
     headers = {"Content-Type": "application/json"}
-    while time.perf_counter() < deadline:
+    # Deadlines are wall-clock (time.time) because they cross process boundaries:
+    # perf_counter() on macOS/Python 3.9 counts from the start of each process.
+    while time.time() < deadline:
         body = json.dumps({"query": QUERIES[i % len(QUERIES)], "mode": mode, "top_k": top_k})
         i += 1
         start = time.perf_counter()
@@ -94,12 +96,12 @@ def main() -> None:
         for n in [int(x) for x in args.clients.split(",")]:
             with ctx.Pool(n) as pool:
                 # warm-up (results discarded), then the measured run
-                deadline = time.perf_counter() + args.warmup
+                deadline = time.time() + args.warmup
                 pool.map(client, [(args.url, args.mode, args.top_k, deadline, i * 7) for i in range(n)])
-                start = time.perf_counter()
+                start = time.time()
                 deadline = start + args.duration
                 parts = pool.map(client, [(args.url, args.mode, args.top_k, deadline, i * 7) for i in range(n)])
-                elapsed = time.perf_counter() - start
+                elapsed = time.time() - start
             lat = [x for part, _ in parts for x in part]
             errors = sum(e for _, e in parts)
             rps = len(lat) / elapsed
