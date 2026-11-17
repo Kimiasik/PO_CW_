@@ -17,7 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 # Categorical slots 1-3 of the reference palette (validated all-pairs), gray for references.
-BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
+BLUE, ORANGE, AQUA, VIOLET = "#2a78d6", "#eb6834", "#1baf7a", "#6250d6"
 GRAY, INK, MUTED, GRID = "#8a8985", "#0b0b0b", "#52514e", "#e6e5e1"
 
 plt.rcParams.update({
@@ -96,6 +96,7 @@ def plot_speedup(series, out):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2))
     max_t = max(t for _, d, _, _ in series for t in d)
     ax1.plot([1, max_t], [1, max_t], color=GRAY, linestyle="--", linewidth=1.2, label="ідеальне S(p) = p")
+    top_speedup = 1.0
     for label, data, color, marker in series:
         if not data or 1 not in data:
             continue
@@ -104,19 +105,19 @@ def plot_speedup(series, out):
         s = [t1 / data[t]["median"] for t in xs]
         e = [s[i] / xs[i] for i in range(len(xs))]
         ax1.plot(xs, s, color=color, marker=marker, label=label)
-        ax1.annotate(f"S={s[-1]:.2f}", (xs[-1], s[-1]), textcoords="offset points", xytext=(4, -12),
-                     color=MUTED, fontsize=9)
+        best = max(range(len(s)), key=lambda i: s[i])
+        top_speedup = max(top_speedup, s[best])
         ax2.plot(xs, e, color=color, marker=marker, label=label)
     ax1.set_xlabel("Кількість потоків p")
     ax1.set_ylabel("Прискорення S(p) = T(1) / T(p)")
     ax1.set_title("Прискорення")
-    ax1.set_ylim(bottom=0)
-    ax1.legend(loc="upper left")
+    ax1.set_ylim(0, max(4.0, top_speedup * 1.6))  # the ideal line is clipped, real curves stay readable
+    ax1.legend(loc="upper left", fontsize=9)
     ax2.set_xlabel("Кількість потоків p")
     ax2.set_ylabel("Ефективність E(p) = S(p) / p")
     ax2.set_title("Ефективність")
     ax2.set_ylim(0, 1.1)
-    ax2.legend(loc="upper right")
+    ax2.legend(loc="upper right", fontsize=9)
     fig.tight_layout()
     fig.savefig(out)
     plt.close(fig)
@@ -226,11 +227,14 @@ def main():
 
     native = read_csv(os.path.join(args.results, "index_native.csv"))
     docker = read_csv(os.path.join(args.results, "index_docker.csv"))
+    volume = read_csv(os.path.join(args.results, "index_docker_volume.csv"))
     n64, n1, d64 = index_series(native, 64), index_series(native, 1), index_series(docker, 64)
+    dv = index_series(volume, 64)
 
     series = [("нативно, 64 сегменти", n64, BLUE, "o"),
               ("нативно, 1 сегмент (глобальний замок)", n1, ORANGE, "s"),
-              ("Docker, 64 сегменти", d64, AQUA, "^")]
+              ("Docker, bind mount з хоста", d64, AQUA, "^"),
+              ("Docker, датасет у томі VM", dv, VIOLET, "D")]
     series = [s for s in series if s[1]]
     if series:
         plot_time(series, os.path.join(args.out, "index_time.png"))
@@ -238,7 +242,9 @@ def main():
     if n64:
         plot_phases(n64, "Фази побудови індексу (нативно, 64 сегменти)", os.path.join(args.out, "index_phases.png"))
     if d64:
-        plot_phases(d64, "Фази побудови індексу (Docker, 64 сегменти)", os.path.join(args.out, "index_phases_docker.png"))
+        plot_phases(d64, "Фази побудови індексу (Docker, bind mount)", os.path.join(args.out, "index_phases_docker.png"))
+    if dv:
+        plot_phases(dv, "Фази побудови індексу (Docker, том у VM)", os.path.join(args.out, "index_phases_volume.png"))
 
     thr = read_csv(os.path.join(args.results, "throughput_docker.csv"))
     if thr:
@@ -248,7 +254,8 @@ def main():
         plot_expanded(exp, os.path.join(args.out, "throughput_expanded.png"))
 
     with open(os.path.join(args.results, "summary.md"), "w") as f:
-        for name, data in (("Нативно, 64 сегменти", n64), ("Нативно, 1 сегмент", n1), ("Docker, 64 сегменти", d64)):
+        for name, data in (("Нативно, 64 сегменти", n64), ("Нативно, 1 сегмент", n1), ("Docker, bind mount, 64 сегменти", d64),
+                           ("Docker, том у VM, 64 сегменти", dv)):
             f.write(summary_table(name, data) + "\n")
         if thr:
             f.write("### Throughput (keyword, Docker)\n\n| K | запитів/с | p50, мс | p95, мс | p99, мс | помилок |\n|---|---|---|---|---|---|\n")
