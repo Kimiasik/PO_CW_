@@ -63,12 +63,15 @@ public sealed class SearchService
             }
 
             var top = SelectTop(scores, touched, topK);
-            var snippetTerms = terms.Select(t => t.Term).ToArray();
+            // Snippets prefer the user's own terms (highest weight) over LLM expansions.
+            var maxWeight = terms.Count == 0 ? 0 : terms.Max(t => t.Weight);
+            var primary = terms.Where(t => t.Weight >= maxWeight).Select(t => t.Term).ToArray();
+            var secondary = terms.Where(t => t.Weight < maxWeight).Select(t => t.Term).ToArray();
             var results = top
                 .Select(doc => new SearchHit(
                     snapshot.DocumentPaths[doc],
                     Math.Round(scores[doc], 4),
-                    BuildSnippet(Path.Combine(snapshot.DataDirectory, snapshot.DocumentPaths[doc]), snippetTerms)))
+                    BuildSnippet(Path.Combine(snapshot.DataDirectory, snapshot.DocumentPaths[doc]), primary, secondary)))
                 .ToList();
 
             return new SearchOutcome(results, sw.ElapsedMilliseconds);
@@ -108,9 +111,10 @@ public sealed class SearchService
 
     /// <summary>
     /// Returns a fragment of the document around the first occurrence of any of
-    /// the query terms (whole-word, case-insensitive), with HTML breaks removed.
+    /// the primary terms (whole-word, case-insensitive); if none occurs, around
+    /// the first secondary term. HTML line breaks are removed.
     /// </summary>
-    public static string BuildSnippet(string path, IReadOnlyList<string> terms)
+    public static string BuildSnippet(string path, IReadOnlyList<string> terms, IReadOnlyList<string>? fallbackTerms = null)
     {
         string text;
         try
@@ -131,6 +135,19 @@ public sealed class SearchService
             {
                 position = p;
                 matchLength = term.Length;
+            }
+        }
+
+        if (position < 0 && fallbackTerms is not null)
+        {
+            foreach (var term in fallbackTerms)
+            {
+                var p = FindWord(text, term);
+                if (p >= 0 && (position < 0 || p < position))
+                {
+                    position = p;
+                    matchLength = term.Length;
+                }
             }
         }
 
