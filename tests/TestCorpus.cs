@@ -1,6 +1,6 @@
 namespace SearchServer.Tests;
 
-/// <summary>Creates a small deterministic corpus of text files in a temporary directory.</summary>
+// Small temporary test corpus
 public sealed class TestCorpus : IDisposable
 {
     private static readonly string[] Vocabulary =
@@ -22,7 +22,7 @@ public sealed class TestCorpus : IDisposable
             File.WriteAllText(Path.Combine(dir, $"doc{i:D4}.txt"), "The " + string.Join(' ', words) + ".");
         }
 
-        // Hand-written documents with known content for ranking tests.
+        // Hand-written documents
         Directory.CreateDirectory(Path.Combine(Root, "known"));
         File.WriteAllText(Path.Combine(Root, "known", "parallel.txt"), "A thread pool makes parallel computing fast. Parallel parallel!");
         File.WriteAllText(Path.Combine(Root, "known", "mutex.txt"), "The mutex protects shared state from a race condition.");
@@ -38,7 +38,7 @@ public sealed class TestCorpus : IDisposable
         }
         catch (IOException)
         {
-            // best effort cleanup of the temp directory
+            // Best effort cleanup
         }
     }
 }

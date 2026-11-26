@@ -11,10 +11,7 @@ public class IndexBuilderTests : IClassFixture<IndexBuilderTests.CorpusFixture>
         _fixture = fixture;
     }
 
-    /// <summary>
-    /// The parallel build must produce exactly the same index as a simple
-    /// sequential reference implementation, for any thread and segment count.
-    /// </summary>
+    // Parallel build equals the sequential one
     [Theory]
     [InlineData(1, 1)]
     [InlineData(2, 64)]
@@ -63,7 +60,7 @@ public class IndexBuilderTests : IClassFixture<IndexBuilderTests.CorpusFixture>
                 .OrderBy(p => p, StringComparer.Ordinal)
                 .ToArray();
 
-            // Sequential reference: plain dictionaries, one document after another.
+            // Sequential reference
             Reference = new Dictionary<string, List<(int Doc, int Tf)>>();
             ReferenceLengths = new int[ReferencePaths.Length];
             for (var doc = 0; doc < ReferencePaths.Length; doc++)

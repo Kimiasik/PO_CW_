@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Builds charts and a summary table from bench/results/*.csv.
-
-Usage: .venv/bin/python bench/plot.py [--results bench/results] [--out docs/img]
-Requires matplotlib (pip install -r scripts/requirements.txt).
-"""
+"""Builds charts and a table from bench results."""
 
 import argparse
 import csv
@@ -16,7 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-# Categorical slots 1-3 of the reference palette (validated all-pairs), gray for references.
+# Palette colors, gray for references
 BLUE, ORANGE, AQUA, VIOLET = "#2a78d6", "#eb6834", "#1baf7a", "#6250d6"
 GRAY, INK, MUTED, GRID = "#8a8985", "#0b0b0b", "#52514e", "#e6e5e1"
 
@@ -50,7 +46,7 @@ def read_csv(path):
 
 
 def index_series(rows, segments):
-    """threads -> (median, min, max, phases medians)."""
+    """threads -> (median, min, max, phases)."""
     by_threads = defaultdict(list)
     for r in rows:
         if int(r["segments"]) == segments:
@@ -111,7 +107,7 @@ def plot_speedup(series, out):
     ax1.set_xlabel("Кількість потоків p")
     ax1.set_ylabel("Прискорення S(p) = T(1) / T(p)")
     ax1.set_title("Прискорення")
-    ax1.set_ylim(0, max(4.0, top_speedup * 1.6))  # the ideal line is clipped, real curves stay readable
+    ax1.set_ylim(0, max(4.0, top_speedup * 1.6))  # clip the ideal line
     ax1.legend(loc="upper left", fontsize=9)
     ax2.set_xlabel("Кількість потоків p")
     ax2.set_ylabel("Ефективність E(p) = S(p) / p")

@@ -11,14 +11,7 @@ public sealed record SearchHit(string DocId, double Score, string Snippet);
 
 public sealed record SearchOutcome(IReadOnlyList<SearchHit> Results, long TimeMs);
 
-/// <summary>
-/// Ranked keyword search over an <see cref="IndexSnapshot"/> using Okapi BM25.
-/// Query semantics is OR: a document matches if it contains at least one term.
-/// Expanded terms take part with a lower weight than the user's own terms.
-///
-/// The service is stateless; each call works on the snapshot passed in, which is
-/// immutable, so any number of requests can run in parallel without locks.
-/// </summary>
+// BM25 keyword search, stateless
 public sealed class SearchService
 {
     public const double K1 = 1.2;
@@ -63,7 +56,7 @@ public sealed class SearchService
             }
 
             var top = SelectTop(scores, touched, topK);
-            // Snippets prefer the user's own terms (highest weight) over LLM expansions.
+            // Prefer user terms for snippets
             var maxWeight = terms.Count == 0 ? 0 : terms.Max(t => t.Weight);
             var primary = terms.Where(t => t.Weight >= maxWeight).Select(t => t.Term).ToArray();
             var secondary = terms.Where(t => t.Weight < maxWeight).Select(t => t.Term).ToArray();
@@ -82,7 +75,7 @@ public sealed class SearchService
         }
     }
 
-    /// <summary>Top-k by score (desc), ties broken by document id (asc) for determinism.</summary>
+    // Top-k by score, then doc id
     private static List<int> SelectTop(double[] scores, List<int> candidates, int k)
     {
         var heap = new PriorityQueue<int, (double Score, int NegDoc)>();
@@ -109,11 +102,7 @@ public sealed class SearchService
         return result;
     }
 
-    /// <summary>
-    /// Returns a fragment of the document around the first occurrence of any of
-    /// the primary terms (whole-word, case-insensitive); if none occurs, around
-    /// the first secondary term. HTML line breaks are removed.
-    /// </summary>
+    // Snippet around the first matched term
     public static string BuildSnippet(string path, IReadOnlyList<string> terms, IReadOnlyList<string>? fallbackTerms = null)
     {
         string text;

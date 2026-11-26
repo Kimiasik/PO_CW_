@@ -13,16 +13,7 @@ public sealed record QueryExpansion(
     string? FallbackReason,
     long TimeMs);
 
-/// <summary>
-/// Query expansion through Ollama.
-///
-/// Ollama processes one generation at a time, so concurrent requests are put
-/// into a bounded FIFO queue (<see cref="Channel{T}"/>) that is drained by a
-/// single consumer task. Each caller waits for its own job with a timeout; if
-/// the queue is full, Ollama is down, the answer is invalid or the timeout
-/// expires, the expansion falls back to the original terms only, so search
-/// stays available even without the LLM.
-/// </summary>
+// LLM query expansion via a bounded queue, falls back to original terms
 public sealed class QueryExpansionService : BackgroundService
 {
     public const int MaxExpandedTerms = 8;
@@ -45,7 +36,7 @@ public sealed class QueryExpansionService : BackgroundService
         });
     }
 
-    /// <summary>Number of expansion requests waiting for (or being processed by) Ollama.</summary>
+    // Queued requests
     public int QueueLength => Volatile.Read(ref _queued);
 
     public async Task<QueryExpansion> ExpandAsync(string query, CancellationToken token)
@@ -85,7 +76,7 @@ public sealed class QueryExpansionService : BackgroundService
             new(query, originalTerms, Array.Empty<string>(), false, reason, sw.ElapsedMilliseconds);
     }
 
-    /// <summary>Single consumer: sends queued prompts to Ollama strictly one after another.</summary>
+    // Sends prompts to Ollama one by one
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await foreach (var job in _queue.Reader.ReadAllAsync(stoppingToken))
@@ -94,7 +85,7 @@ public sealed class QueryExpansionService : BackgroundService
             {
                 if (job.IsAbandoned)
                 {
-                    continue; // the caller already gave up, do not waste LLM time
+                    continue; // caller gave up
                 }
 
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
@@ -123,11 +114,7 @@ public sealed class QueryExpansionService : BackgroundService
         "Use lowercase words, no phrases, no explanations.\n" +
         $"Query: \"{query.Replace("\"", "'", StringComparison.Ordinal)}\"";
 
-    /// <summary>
-    /// Extracts terms from the model answer: all string values of the JSON
-    /// object (any keys, nested arrays) are tokenized like documents; stop words,
-    /// duplicates and the original query terms are removed.
-    /// </summary>
+    // Extracts new terms from the model answer
     public static List<string> ParseTerms(string answer, IReadOnlyCollection<string> originalTerms)
     {
         var result = new List<string>();

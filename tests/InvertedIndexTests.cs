@@ -10,8 +10,7 @@ public class InvertedIndexTests
     [InlineData(1024, 16)]
     public void ConcurrentInsertsMatchSequentialReference(int segments, int writers)
     {
-        // Every document contains term "common", a term unique to the document
-        // and a term shared by documents with the same id modulo 7.
+        // Terms: common, unique, shared mod 7
         const int documents = 4000;
         var index = new ConcurrentInvertedIndex(segments);
 

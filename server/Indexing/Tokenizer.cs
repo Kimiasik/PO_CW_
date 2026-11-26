@@ -1,11 +1,6 @@
 namespace SearchServer.Indexing;
 
-/// <summary>
-/// Splits English text into lower-case terms: runs of ASCII letters/digits
-/// (an apostrophe inside a word is dropped, so "don't" becomes "dont").
-/// Stop words and one-letter tokens are skipped. HTML line breaks used in the
-/// IMDB corpus ("&lt;br /&gt;") produce the token "br", which is a stop word.
-/// </summary>
+// Lower-case ASCII tokenizer with stop words
 public static class Tokenizer
 {
     public const int MaxTermLength = 64;
@@ -25,10 +20,7 @@ public static class Tokenizer
 
     public static bool IsStopWord(ReadOnlySpan<char> term) => StopWords.Contains(term);
 
-    /// <summary>
-    /// Calls <paramref name="onTerm"/> for every indexable term of <paramref name="text"/>.
-    /// The span passed to the callback is only valid during the call.
-    /// </summary>
+    // Calls onTerm for every indexable term
     public static void Tokenize(ReadOnlySpan<char> text, TermCallback onTerm)
     {
         Span<char> buffer = stackalloc char[MaxTermLength];
@@ -54,7 +46,7 @@ public static class Tokenizer
 
             if (c == '\'' && length > 0 && i + 1 < text.Length && char.IsAsciiLetter(text[i + 1]))
             {
-                continue; // keep "don't" as a single token
+                continue; // don't -> dont
             }
 
             if (length > 1 && !overflow)
@@ -71,7 +63,7 @@ public static class Tokenizer
         }
     }
 
-    /// <summary>Convenience overload that returns distinct terms in order of appearance.</summary>
+    // Distinct terms in order
     public static List<string> DistinctTerms(string text)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);

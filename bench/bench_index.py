@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""Index build time vs number of threads.
-
-For every (segments, threads) pair: one warm-up build (not recorded), then
---repeats measured builds via POST /api/index. Results are appended to a CSV.
-
-Usage:
-    python3 bench/bench_index.py --url http://localhost:8080 \
-        --threads 1,2,4,6,8,10,12,16 --segments 1,64 --repeats 3 \
-        --label docker --out bench/results/index_docker.csv
-"""
+"""Index build time vs number of threads."""
 
 import argparse
 import csv

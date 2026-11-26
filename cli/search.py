@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
-"""Command-line client of the parallel search server.
+"""CLI client of the search server."""
 
-Examples:
+import argparse
+import json
+import os
+import shutil
+import sys
+import textwrap
+import urllib.error
+import urllib.request
+
+EPILOG = """Examples:
     ./search "space alien invasion"            keyword search
     ./search -e "space alien invasion"         with LLM query expansion
     ./search -k 3 --json "zombie comedy"       raw JSON, top 3
@@ -12,15 +21,6 @@ Examples:
 Exit codes: 0 - success (also "no results"), 1 - server error or unreachable,
 2 - invalid arguments.
 """
-
-import argparse
-import json
-import os
-import shutil
-import sys
-import textwrap
-import urllib.error
-import urllib.request
 
 DEFAULT_URL = os.environ.get("SEARCH_SERVER_URL", "http://localhost:8080")
 
@@ -87,7 +87,7 @@ def main(argv=None) -> int:
         prog="search",
         description="CLI client of the parallel search server",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__.split("\n\n", 1)[1],
+        epilog=EPILOG,
     )
     parser.add_argument("query", nargs="*", help="search query")
     parser.add_argument("-e", "--expand", action="store_true", help="expand the query with the LLM (mode=expanded)")

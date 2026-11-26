@@ -4,10 +4,7 @@ using SearchServer.Search;
 
 namespace SearchServer.Api;
 
-/// <summary>
-/// The search pipeline shared by REST and WebSocket:
-/// (1) optional query expansion through the LLM, (2) keyword search in the index.
-/// </summary>
+// Search pipeline: LLM expansion + keyword search
 public sealed class SearchPipeline(IndexManager indexes, SearchService search, QueryExpansionService expansion)
 {
     public const double OriginalTermWeight = 1.0;
@@ -46,7 +43,7 @@ public sealed class SearchPipeline(IndexManager indexes, SearchService search, Q
     }
 }
 
-/// <summary>An error that is reported to the client as {"error": {"code", "message"}}.</summary>
+// Error returned to the client
 public sealed class ApiException(int status, string code, string message) : Exception(message)
 {
     public int Status { get; } = status;

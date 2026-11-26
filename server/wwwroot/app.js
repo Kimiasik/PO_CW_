@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 let socket = null;
 let pending = null; // { query, startedAt, terms }
 
-// ---------- status bar ----------
+// status bar
 
 function setPill(id, text, cls) {
   const el = $(id);
@@ -33,7 +33,7 @@ async function refreshStatus() {
   }
 }
 
-// ---------- pipeline visualisation ----------
+// pipeline
 
 function resetPipeline() {
   for (const s of STAGES) {
@@ -59,7 +59,7 @@ function showMessage(text, isError) {
   el.hidden = false;
 }
 
-// ---------- WebSocket ----------
+// WebSocket
 
 function openSocket() {
   return new Promise((resolve, reject) => {
@@ -79,7 +79,7 @@ function openSocket() {
       }
     };
     ws.onmessage = (event) => {
-      if (ws !== socket) return; // ignore events of an old socket
+      if (ws !== socket) return; // stale socket
       let msg;
       try {
         msg = JSON.parse(event.data);
@@ -133,7 +133,7 @@ function finish() {
   $('search-btn').disabled = false;
 }
 
-// ---------- rendering (textContent only, no innerHTML) ----------
+// rendering
 
 function renderTerms(original, expanded) {
   const box = $('terms');
@@ -190,7 +190,7 @@ function renderResults(results, terms) {
   }
 }
 
-/** Appends text to el, wrapping whole-word matches of terms in <mark>. */
+// Highlights terms with <mark>
 function highlight(el, text, terms) {
   const words = terms.filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   if (words.length === 0) {
@@ -209,7 +209,7 @@ function highlight(el, text, terms) {
   el.append(document.createTextNode(text.slice(last)));
 }
 
-// ---------- forms ----------
+// forms
 
 $('search-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -263,7 +263,7 @@ $('index-form').addEventListener('submit', async (event) => {
 refreshStatus();
 setInterval(refreshStatus, 5000);
 
-// Deep link: /?q=query runs the search immediately (shareable search URLs).
+// Deep link: /?q=query
 const initialQuery = new URLSearchParams(location.search).get('q');
 if (initialQuery) {
   $('query').value = initialQuery;

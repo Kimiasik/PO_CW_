@@ -7,10 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SearchServer.Tests;
 
-/// <summary>
-/// End-to-end tests of the REST API and the WebSocket pipeline on an in-memory
-/// server. Ollama points to a closed port, so the LLM fallback path is exercised.
-/// </summary>
+// End-to-end API tests (Ollama unavailable)
 public class ApiTests : IClassFixture<ApiTests.ServerFixture>
 {
     private readonly ServerFixture _server;
@@ -104,7 +101,7 @@ public class ApiTests : IClassFixture<ApiTests.ServerFixture>
         Assert.True(stages[0].GetProperty("data").TryGetProperty("expanded_terms", out _));
         Assert.True(stages[1].GetProperty("data").GetProperty("results").GetArrayLength() > 0);
 
-        // The same connection serves the next query; invalid input yields an error stage.
+        // Same connection: invalid query gives an error
         await SendAsync(ws, """{"query": ""}""");
         var error = await ReceiveAsync(ws);
         Assert.Equal("error", error.GetProperty("stage").GetString());

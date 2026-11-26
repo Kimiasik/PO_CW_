@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""Checks search results against an independent reference implementation.
-
-The reference is a brute-force BM25 written from scratch in Python: it scans
-every document of the corpus, tokenizes it with the same rules as the server
-(ASCII letters/digits, lower case, apostrophes inside words dropped, same stop
-words, tokens of 2..64 characters) and ranks documents with the same formula
-(k1 = 1.2, b = 0.75, ties by document id). The server's top-k for each test
-query must equal the reference top-k.
-
-Usage:
-    python3 bench/check_queries.py --data data --url http://localhost:8080 \
-        --out bench/results/test_queries.md
-"""
+"""Compares server results with a brute-force BM25."""
 
 import argparse
 import json

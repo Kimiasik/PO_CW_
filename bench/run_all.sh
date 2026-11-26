@@ -1,9 +1,5 @@
 #!/bin/sh
-# Runs the whole benchmark suite. Prerequisites:
-#   * docker compose up (server on :8080 with Ollama)
-#   * optionally a native Release server on :8090 for the native index runs:
-#       DATA_DIR=./data AUTO_INDEX=false SERVER_URLS=http://127.0.0.1:8090 \
-#         dotnet server/bin/Release/net10.0/SearchServer.dll
+# Runs all benchmarks (needs docker compose up; optional native server on :8090)
 set -e
 cd "$(dirname "$0")/.."
 OUT=bench/results

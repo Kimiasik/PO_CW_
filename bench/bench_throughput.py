@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""Search throughput (requests/s) vs number of concurrent clients.
-
-Every client is a separate OS process (so the Python GIL does not limit the
-load generator) with one keep-alive HTTP connection that sends POST
-/api/search in a closed loop for --duration seconds, cycling through a fixed
-list of queries. Latencies of all requests are collected to compute p50/p95/p99.
-
-Usage:
-    python3 bench/bench_throughput.py --url http://localhost:8080 \
-        --clients 1,2,4,8,16,32,64 --duration 10 --mode keyword \
-        --label docker --out bench/results/throughput_docker.csv
-"""
+"""Search throughput vs number of clients."""
 
 import argparse
 import csv
@@ -42,8 +31,7 @@ def client(args):
     conn = http.client.HTTPConnection(parsed.hostname, parsed.port or 80, timeout=120)
     latencies, errors, i = [], 0, offset
     headers = {"Content-Type": "application/json"}
-    # Deadlines are wall-clock (time.time) because they cross process boundaries:
-    # perf_counter() on macOS/Python 3.9 counts from the start of each process.
+    # Wall-clock deadlines: perf_counter differs across processes
     while time.time() < deadline:
         body = json.dumps({"query": QUERIES[i % len(QUERIES)], "mode": mode, "top_k": top_k})
         i += 1
@@ -95,7 +83,7 @@ def main() -> None:
                              "rps", "p50_ms", "p95_ms", "p99_ms", "mean_ms"])
         for n in [int(x) for x in args.clients.split(",")]:
             with ctx.Pool(n) as pool:
-                # warm-up (results discarded), then the measured run
+                # warm-up, then measured run
                 deadline = time.time() + args.warmup
                 pool.map(client, [(args.url, args.mode, args.top_k, deadline, i * 7) for i in range(n)])
                 start = time.time()

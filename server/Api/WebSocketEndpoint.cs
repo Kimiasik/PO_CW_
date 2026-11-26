@@ -4,16 +4,7 @@ using System.Text.Json;
 
 namespace SearchServer.Api;
 
-/// <summary>
-/// WebSocket /ws/search: for every {"query": "..."} message the server streams
-/// one JSON message per pipeline stage:
-///   {"stage":"query_expansion","data":{"original":...,"expanded_terms":[...]}}
-///   {"stage":"keyword_search","data":{"results":[...],"time_ms":...}}
-///   {"stage":"done"}
-/// Errors are sent as {"stage":"error","data":{"code":...,"message":...}}.
-/// Each connection is served by its own async loop, so clients are independent;
-/// messages of one connection are processed in order.
-/// </summary>
+// WebSocket /ws/search: streams one message per pipeline stage
 public static class WebSocketEndpoint
 {
     private const int MaxMessageBytes = 64 * 1024;
@@ -93,7 +84,7 @@ public static class WebSocketEndpoint
             var expand = !doc.RootElement.TryGetProperty("expand", out var e) || e.ValueKind != JsonValueKind.False;
             var snapshot = pipeline.RequireIndex();
 
-            // Stage 1: query expansion (LLM)
+            // Stage 1: query expansion
             var expansion = expand ? await pipeline.ExpandAsync(query, token) : pipeline.NoExpansion(query);
             await SendAsync(socket, new
             {
@@ -109,7 +100,7 @@ public static class WebSocketEndpoint
                 },
             }, token);
 
-            // Stage 2: keyword search in the inverted index
+            // Stage 2: keyword search
             var outcome = pipeline.KeywordSearch(snapshot, expansion, topK);
             await SendAsync(socket, new
             {

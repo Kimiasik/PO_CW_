@@ -1,10 +1,6 @@
 namespace SearchServer.Indexing;
 
-/// <summary>
-/// Growable array-based list of postings (document id + term frequency) for one term.
-/// Not thread-safe by itself: writes are serialized by the segment lock of
-/// <see cref="ConcurrentInvertedIndex"/>; after the index is frozen it is read-only.
-/// </summary>
+// Postings of one term (guarded by the segment lock)
 public sealed class PostingList
 {
     private int[] _docIds;
@@ -37,7 +33,7 @@ public sealed class PostingList
         _count++;
     }
 
-    /// <summary>Sorts postings by document id and releases unused capacity.</summary>
+    // Sort by doc id and trim
     public void Seal()
     {
         if (_count != _docIds.Length)

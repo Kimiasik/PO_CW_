@@ -41,7 +41,7 @@ public class FixedThreadPoolTests
             });
         }
 
-        // All four tasks must be running at the same time, otherwise this times out.
+        // All four tasks must run at once
         Assert.True(allStarted.Wait(TimeSpan.FromSeconds(5)));
         release.Set();
         pool.WaitAll();
@@ -57,7 +57,7 @@ public class FixedThreadPoolTests
         var error = Assert.Throws<AggregateException>(pool.WaitAll);
         Assert.IsType<InvalidOperationException>(error.InnerException);
 
-        // The pool stays usable after a failed task.
+        // Pool still works after a failure
         var ran = false;
         pool.Submit(() => ran = true);
         pool.WaitAll();
@@ -96,13 +96,13 @@ public class FixedThreadPoolTests
     {
         using var pool = new FixedThreadPool(1, queueCapacity: 1);
         using var release = new ManualResetEventSlim();
-        pool.Submit(release.Wait);          // occupies the only worker
+        pool.Submit(release.Wait);          // busy worker
         Thread.Sleep(50);
         pool.Submit(() => { });            // fills the queue
 
         var producer = Task.Run(() => pool.Submit(() => { }));
         await Task.Delay(200);
-        Assert.False(producer.IsCompleted); // blocked by back-pressure
+        Assert.False(producer.IsCompleted); // back-pressure
 
         release.Set();
         await producer.WaitAsync(TimeSpan.FromSeconds(5));

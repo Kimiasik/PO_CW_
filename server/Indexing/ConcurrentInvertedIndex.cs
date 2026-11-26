@@ -2,22 +2,6 @@ using SearchServer.Concurrency;
 
 namespace SearchServer.Indexing;
 
-/// <summary>
-/// Self-implemented thread-safe inverted index: term -> <see cref="PostingList"/>.
-///
-/// The term table is a hash table with separate chaining, split into
-/// <c>segments</c> independent parts (lock striping). The segment of a term is
-/// chosen by the high bits of its FNV-1a hash and every segment has its own
-/// lock, its own bucket array and its own resize. Threads that insert terms of
-/// different segments therefore never block each other. With segments = 1 the
-/// structure degrades to a hash table behind one global lock, which is used as
-/// the baseline in the scalability experiments.
-///
-/// Lifecycle: many writers call <see cref="AddDocument"/> concurrently, then a
-/// single <see cref="Freeze"/> call seals the index. After that the index is
-/// immutable and readers use it without locks (the snapshot reference is
-/// published with a memory barrier by IndexManager).
-/// </summary>
 public sealed class ConcurrentInvertedIndex
 {
     private const int InitialBucketsPerSegment = 1024;
@@ -67,11 +51,7 @@ public sealed class ConcurrentInvertedIndex
         }
     }
 
-    /// <summary>
-    /// Adds all postings of one document. Terms are grouped by segment first, so
-    /// every touched segment is locked exactly once per document.
-    /// Thread-safe; must not be called after <see cref="Freeze"/>.
-    /// </summary>
+    // Adds a document; locks each segment once
     public void AddDocument(int docId, IReadOnlyCollection<KeyValuePair<string, int>> termFrequencies)
     {
         if (_frozen)
@@ -98,7 +78,7 @@ public sealed class ConcurrentInvertedIndex
             k++;
         }
 
-        // Sort an index permutation by segment number (counting sort).
+        // Counting sort by segment
         var order = SortBySegment(segmentOf, _segments.Length);
 
         var start = 0;
@@ -126,12 +106,6 @@ public sealed class ConcurrentInvertedIndex
 
         Interlocked.Add(ref _postingCount, n);
     }
-
-    /// <summary>
-    /// Seals every posting list (sort by doc id, trim capacity) and makes the
-    /// index read-only. Segments are independent, so when a pool is given they
-    /// are sealed in parallel, one task per segment.
-    /// </summary>
     public void Freeze(FixedThreadPool? pool = null)
     {
         foreach (var segment in _segments)
@@ -158,10 +132,7 @@ public sealed class ConcurrentInvertedIndex
         }
     }
 
-    /// <summary>
-    /// Returns the postings of <paramref name="term"/> or null. Lock-free after
-    /// <see cref="Freeze"/>; before that it takes the segment lock.
-    /// </summary>
+    // Postings of a term or null
     public PostingList? GetPostings(string term)
     {
         var hash = Hash(term);
@@ -177,7 +148,7 @@ public sealed class ConcurrentInvertedIndex
         }
     }
 
-    /// <summary>32-bit FNV-1a hash of the UTF-16 code units of the term.</summary>
+    // FNV-1a hash
     public static uint Hash(string term)
     {
         var hash = 2166136261u;
@@ -187,7 +158,7 @@ public sealed class ConcurrentInvertedIndex
             hash *= 16777619u;
         }
 
-        // Final avalanche so that the high bits (segment) depend on all characters.
+        // Final avalanche
         hash ^= hash >> 15;
         hash *= 0x2c1b3c6du;
         hash ^= hash >> 12;
@@ -227,7 +198,7 @@ public sealed class ConcurrentInvertedIndex
         return log;
     }
 
-    /// <summary>One stripe of the term table: chained hash table guarded by its own monitor.</summary>
+    // Hash table segment with its own lock
     private sealed class Segment
     {
         private Entry?[] _buckets;

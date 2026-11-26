@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace SearchServer.Llm;
 
-/// <summary>Thin HTTP client for the Ollama REST API (/api/tags, /api/generate).</summary>
+// Ollama HTTP client
 public sealed class OllamaClient
 {
     private readonly HttpClient _http;
@@ -13,13 +13,13 @@ public sealed class OllamaClient
     {
         _http = http;
         _http.BaseAddress = new Uri(options.OllamaUrl.TrimEnd('/') + "/");
-        _http.Timeout = Timeout.InfiniteTimeSpan; // per-call timeouts are passed as tokens
+        _http.Timeout = Timeout.InfiniteTimeSpan; // timeouts via tokens
         Model = options.OllamaModel;
     }
 
     public string Model { get; }
 
-    /// <summary>True when Ollama answers and the configured model has been pulled.</summary>
+    // Ollama is up and the model is pulled
     public async Task<bool> IsAvailableAsync(CancellationToken token)
     {
         try
@@ -33,7 +33,7 @@ public sealed class OllamaClient
         }
     }
 
-    /// <summary>Calls /api/generate (non-streaming, JSON output mode) and returns the "response" text.</summary>
+    // Calls /api/generate
     public async Task<string> GenerateJsonAsync(string prompt, CancellationToken token)
     {
         var request = new GenerateRequest(Model, prompt, Stream: false, Format: "json", Think: false, new GenerateOptions(0.1, 120));

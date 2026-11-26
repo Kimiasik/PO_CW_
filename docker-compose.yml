@@ -1,5 +1,4 @@
-# Usage: docker compose up --build
-# Web UI: http://localhost:8080   API: http://localhost:8080/api/health
+# Usage: docker compose up --build (UI on :8080)
 services:
   ollama:
     image: ollama/ollama:latest
@@ -11,7 +10,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # One-shot job: downloads the LLM into the shared volume (skipped if present).
+  # One-shot job: pulls the LLM model
   ollama-pull:
     image: ollama/ollama:latest
     depends_on:
@@ -37,7 +36,7 @@ services:
     volumes:
       - ${DATA_PATH:-./data}:/data:ro
     extra_hosts:
-      - "host.docker.internal:host-gateway" # lets OLLAMA_URL point to an Ollama on the host
+      - "host.docker.internal:host-gateway" # host Ollama
     depends_on:
       ollama:
         condition: service_healthy

@@ -1,14 +1,6 @@
 namespace SearchServer.Concurrency;
 
-/// <summary>
-/// Self-implemented fixed-size thread pool.
-///
-/// Workers are dedicated OS threads that take tasks from a bounded FIFO queue.
-/// All shared state (queue, counters, flags) is guarded by a single monitor
-/// (<see cref="_lock"/>); waiting is done with Monitor.Wait/PulseAll, so there is
-/// no busy waiting. When the queue is full, <see cref="Submit"/> blocks the
-/// producer (back-pressure) instead of letting memory grow without bound.
-/// </summary>
+// Fixed-size thread pool with a bounded queue
 public sealed class FixedThreadPool : IDisposable
 {
     private readonly object _lock = new();
@@ -16,7 +8,7 @@ public sealed class FixedThreadPool : IDisposable
     private readonly Thread[] _workers;
     private readonly int _capacity;
 
-    private int _pending;          // submitted but not yet finished tasks
+    private int _pending;          // unfinished tasks
     private bool _shutdown;
     private Exception? _firstError;
 
@@ -47,8 +39,7 @@ public sealed class FixedThreadPool : IDisposable
 
     public int ThreadCount => _workers.Length;
 
-    /// <summary>Adds a task to the queue; blocks while the queue is full.</summary>
-    /// <exception cref="InvalidOperationException">The pool has been shut down.</exception>
+    // Enqueues a task; blocks while the queue is full
     public void Submit(Action task)
     {
         ArgumentNullException.ThrowIfNull(task);
@@ -70,10 +61,7 @@ public sealed class FixedThreadPool : IDisposable
         }
     }
 
-    /// <summary>
-    /// Blocks until every submitted task has finished. Rethrows the first
-    /// exception raised by a task (wrapped in <see cref="AggregateException"/>).
-    /// </summary>
+    // Waits for all tasks; rethrows the first error
     public void WaitAll()
     {
         lock (_lock)
@@ -92,10 +80,7 @@ public sealed class FixedThreadPool : IDisposable
         }
     }
 
-    /// <summary>
-    /// Stops accepting tasks, lets workers drain the queue and joins them.
-    /// Safe to call more than once.
-    /// </summary>
+    // Drains the queue and stops workers
     public void Shutdown()
     {
         lock (_lock)
@@ -134,11 +119,11 @@ public sealed class FixedThreadPool : IDisposable
 
                 if (_queue.Count == 0)
                 {
-                    return; // shutdown requested and nothing left to do
+                    return; // shut down, queue empty
                 }
 
                 task = _queue.Dequeue();
-                Monitor.PulseAll(_lock); // wake producers blocked on a full queue
+                Monitor.PulseAll(_lock); // wake producers
             }
 
             try

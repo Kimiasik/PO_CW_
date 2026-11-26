@@ -1,7 +1,5 @@
 #!/bin/sh
-# Experiment: is the Docker index build limited by the host bind mount?
-# Copies the dataset into a Docker named volume (stored inside the Docker VM)
-# and measures the build on a second server container that reads from it.
+# Checks whether the bind mount limits the Docker index build
 set -e
 cd "$(dirname "$0")/.."
 docker volume create po_cw_dataset >/dev/null

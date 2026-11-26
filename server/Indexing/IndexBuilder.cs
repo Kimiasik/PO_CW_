@@ -3,18 +3,7 @@ using SearchServer.Concurrency;
 
 namespace SearchServer.Indexing;
 
-/// <summary>
-/// Builds an <see cref="IndexSnapshot"/> from all *.txt files of a directory
-/// using a <see cref="FixedThreadPool"/> with the requested number of threads.
-///
-/// Work decomposition: the sorted file list is cut into batches of
-/// <see cref="BatchSize"/> documents, one pool task per batch. A task reads a
-/// file, counts term frequencies in a thread-local dictionary and inserts the
-/// whole document into the shared <see cref="ConcurrentInvertedIndex"/>.
-/// Document ids are positions in the sorted file list, so they do not depend on
-/// the thread count or the scheduling order, and every task writes only its own
-/// cells of the documentLengths array (no sharing, no lock needed).
-/// </summary>
+// Parallel index build over *.txt files
 public static class IndexBuilder
 {
     public const int BatchSize = 128;
@@ -29,11 +18,11 @@ public static class IndexBuilder
         var total = Stopwatch.StartNew();
         using var pool = new FixedThreadPool(threads, queueCapacity: threads * 4, name: "indexer");
 
-        // Phase 1: list documents (directories are scanned in parallel).
+        // Phase 1: list files
         var paths = ListDocuments(dataDirectory, pool);
         var listFilesMs = total.ElapsedMilliseconds;
 
-        // Phase 2: tokenize documents and insert them into the shared index.
+        // Phase 2: tokenize and index
         var index = new ConcurrentInvertedIndex(segments);
         var lengths = new int[paths.Length];
         long totalBytes = 0;
@@ -54,7 +43,7 @@ public static class IndexBuilder
         pool.WaitAll();
         var indexingMs = indexing.ElapsedMilliseconds;
 
-        // Phase 3: seal posting lists (segments are sealed in parallel).
+        // Phase 3: freeze
         var freeze = Stopwatch.StartNew();
         index.Freeze(pool);
         var freezeMs = freeze.ElapsedMilliseconds;
@@ -67,12 +56,7 @@ public static class IndexBuilder
         return new IndexSnapshot(index, dataDirectory, paths, lengths, totalBytes, stats);
     }
 
-    /// <summary>
-    /// Returns relative paths of all *.txt files, sorted ordinally (deterministic
-    /// doc ids). The directory tree is walked sequentially (it has only a few
-    /// hundred directories), the file lists of the directories are read in
-    /// parallel, one pool task per directory, each writing its own result slot.
-    /// </summary>
+    // Sorted relative paths of all *.txt files
     public static string[] ListDocuments(string dataDirectory, FixedThreadPool? pool = null)
     {
         var dirOptions = new EnumerationOptions
@@ -145,7 +129,7 @@ public static class IndexBuilder
             }
             catch (IOException)
             {
-                continue; // unreadable document is skipped, it simply has no postings
+                continue; // skip unreadable file
             }
 
             bytes += text.Length;

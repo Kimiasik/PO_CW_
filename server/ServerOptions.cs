@@ -1,6 +1,4 @@
 namespace SearchServer;
-
-/// <summary>Configuration read from environment variables (see README for the full list).</summary>
 public sealed class ServerOptions
 {
     public string DataDirectory { get; init; } = "/data";
@@ -13,7 +11,6 @@ public sealed class ServerOptions
 
     public int OllamaQueueCapacity { get; init; } = 64;
 
-    /// <summary>Threads for the build at startup and when the request omits "threads"; 0 = CPU count.</summary>
     public int DefaultIndexThreads { get; init; }
 
     public int MaxIndexThreads { get; init; } = 64;

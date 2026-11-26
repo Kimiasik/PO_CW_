@@ -1,6 +1,6 @@
 namespace SearchServer.Indexing;
 
-/// <summary>Immutable result of one successful index build.</summary>
+// Immutable built index
 public sealed class IndexSnapshot
 {
     public IndexSnapshot(
@@ -31,10 +31,10 @@ public sealed class IndexSnapshot
 
     public string DataDirectory { get; }
 
-    /// <summary>Document id -> path relative to <see cref="DataDirectory"/> (used as doc_id in the API).</summary>
+    // Doc id -> relative path
     public string[] DocumentPaths { get; }
 
-    /// <summary>Document id -> number of indexed terms.</summary>
+    // Doc id -> term count
     public int[] DocumentLengths { get; }
 
     public long TotalBytes { get; }

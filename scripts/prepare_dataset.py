@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the text corpus for the search engine.
-
-Step 1: download the Large Movie Review Dataset (IMDB, Maas et al., 2011)
-        from the HuggingFace mirror and store every review as a separate
-        .txt file (100 000 documents, ~130 MB).
-Step 2: generate synthetic "review compilation" documents built from real
-        IMDB sentences until the whole corpus reaches the target size
-        (default 1.1 GB), so that the dataset satisfies the course
-        requirements (>= 1 GB, >= 10 000 English documents).
-
-Usage:
-    python3 scripts/prepare_dataset.py [--out data] [--target-gb 1.1]
-
-Requires: pyarrow (pip install -r scripts/requirements.txt)
-"""
+"""Downloads IMDB reviews and pads the corpus to the target size."""
 
 import argparse
 import os
@@ -85,7 +71,7 @@ def generate_synthetic(out_dir: str, sentences: list, target_bytes: int, seed: i
         target_len = rng.randint(12_000, 28_000)
         parts, length = [], 0
         while length < target_len:
-            # Paragraph of 3-8 consecutive-looking sentences.
+            # Paragraph of 3-8 sentences
             paragraph = " ".join(rng.choice(sentences) for _ in range(rng.randint(3, 8)))
             parts.append(paragraph)
             length += len(paragraph) + 2
@@ -116,7 +102,7 @@ def main() -> int:
     print(f"  collected {len(sentences)} sentences")
 
     print("[2/2] synthetic compilations")
-    # The parquet cache does not count towards the corpus size.
+    # Skip the parquet cache
     target = int(args.target_gb * 2**30) + dir_size(cache_dir)
     generate_synthetic(out_dir, sentences, target, args.seed)
     print("done")

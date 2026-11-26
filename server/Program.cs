@@ -24,7 +24,7 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 
 var app = builder.Build();
 
-// Uniform error format: {"error": {"code": "...", "message": "..."}}
+// Uniform error format
 app.Use(async (context, next) =>
 {
     try
@@ -53,7 +53,7 @@ app.MapSearchWebSocket();
 
 if (options.AutoIndex)
 {
-    // Build the index in the background so that /api/health is available immediately.
+    // Build the index in the background
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         var indexes = app.Services.GetRequiredService<IndexManager>();
